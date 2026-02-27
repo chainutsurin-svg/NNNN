@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกผลการตรวจสอบหม้อแปลง</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
+        body { font-family: 'Kanit', sans-serif; background: #f1f5f9; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <script>
+        // ⚠️ นำ URL ของ Web App ที่คุณได้จาก Google Apps Script มาใส่ตรงนี้
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwDRnqg0Jnw5wxqh96QUxhrt1x5d9Q3QuGNRKf_VVwAzucNysqaFE4k5u3m9zk_Au2P/exec";
+    </script>
+
+    <div class="max-w-md mx-auto pt-6 px-4">
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
+            
+            <div class="bg-blue-600 p-6 text-center shadow-inner">
+                <div class="inline-flex bg-white/20 p-4 rounded-full mb-3 backdrop-blur-sm">
+                    <i class="fas fa-bolt text-3xl text-yellow-300"></i>
+                </div>
+                <h1 class="text-xl font-bold text-white tracking-wide">รายงานตรวจสอบหม้อแปลง</h1>
+            </div>
+
+            <form id="reportForm" class="p-6 space-y-6">
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-hashtag text-blue-500 mr-2"></i>หมายเลขหม้อแปลง</label>
+                    <input type="text" id="trId" required placeholder="เช่น TR-001"
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-clipboard-check text-blue-500 mr-2"></i>ผลการตรวจสอบ</label>
+                    <select id="status" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="ปกติ">✅ ปกติ (Normal)</option>
+                        <option value="ผิดปกติเล็กน้อย">⚠️ ผิดปกติเล็กน้อย (Minor)</option>
+                        <option value="อันตราย">🚨 อันตราย/เร่งด่วน (Critical)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-map-marker-alt text-blue-500 mr-2"></i>พิกัดตำแหน่ง</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="location" readonly required placeholder="กดปุ่มเพื่อดึงพิกัด GPS"
+                            class="flex-1 px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-600 text-sm">
+                        <button type="button" onclick="getLocation()" 
+                            class="bg-blue-100 text-blue-600 px-5 rounded-xl hover:bg-blue-200 transition-colors shadow-sm">
+                            <i class="fas fa-location-crosshairs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2"><i class="fas fa-camera text-blue-500 mr-2"></i>แนบรูปถ่ายหน้างาน</label>
+                    <div class="relative group cursor-pointer border-2 border-dashed border-slate-300 rounded-2xl h-48 hover:border-blue-400 hover:bg-slate-50 transition-all overflow-hidden">
+                        <input type="file" id="imgInput" accept="image/*" capture="environment" class="hidden" onchange="previewImg(this)">
+                        <label for="imgInput" id="dropZone" class="flex flex-col items-center justify-center w-full h-full cursor-pointer">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-slate-300 group-hover:text-blue-500 mb-3 transition-colors"></i>
+                            <span class="text-sm text-slate-500 font-medium">คลิกเพื่อถ่ายรูป/เลือกไฟล์</span>
+                        </label>
+                        <img id="preview" class="hidden absolute inset-0 w-full h-full object-cover z-10">
+                        <label for="imgInput" id="changeImgBtn" class="hidden absolute bottom-2 right-2 z-20 bg-black/60 text-white text-xs px-3 py-1.5 rounded-lg cursor-pointer backdrop-blur-sm">
+                            <i class="fas fa-sync-alt mr-1"></i> เปลี่ยนรูป
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" id="btnSubmit"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all active:scale-95 flex justify-center items-center gap-2 mt-4">
+                    <i class="fas fa-paper-plane"></i> บันทึกข้อมูล
+                </button>
+
+            </form>
+        </div>
+    </div>
+
+    <div id="loader" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white">
+        <div class="w-14 h-14 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="mt-4 font-medium tracking-wide">กำลังอัปโหลดข้อมูล...</p>
+    </div>
+
+    <script>
+        let base64String = "";
+
+        // ดึงพิกัด
+        function getLocation() {
+            const locInput = document.getElementById('location');
+            locInput.value = "กำลังค้นหาตำแหน่ง...";
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => { locInput.value = `${pos.coords.latitude}, ${pos.coords.longitude}`; },
+                    err => { 
+                        alert("ไม่สามารถดึงตำแหน่งได้ กรุณาเปิด GPS และอนุญาตการเข้าถึง"); 
+                        locInput.value = ""; 
+                    },
+                    { enableHighAccuracy: true }
+                );
+            } else {
+                alert("เบราว์เซอร์นี้ไม่รองรับ GPS");
+                locInput.value = "";
+            }
+        }
+
+        // Preview รูป
+        function previewImg(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('preview').src = e.target.result;
+                document.getElementById('preview').classList.remove('hidden');
+                document.getElementById('changeImgBtn').classList.remove('hidden');
+                base64String = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // ส่งข้อมูล (ใช้ text/plain เพื่อเลี่ยงปัญหา CORS 302 Redirect ของ Google)
+        document.getElementById('reportForm').onsubmit = async (e) => {
+            e.preventDefault();
+
+            if(WEB_APP_URL === "ใส่_URL_ที่นี่" || WEB_APP_URL === "") {
+                alert("กรุณาใส่ URL ของ Google Apps Script ในไฟล์ HTML ก่อนครับ");
+                return;
+            }
+
+            document.getElementById('loader').classList.remove('hidden');
+
+            const payload = {
+                trId: document.getElementById('trId').value,
+                status: document.getElementById('status').value,
+                location: document.getElementById('location').value,
+                image: base64String
+            };
+
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if(result.status === "success") {
+                    alert("✅ บันทึกข้อมูลสำเร็จ!");
+                    location.reload(); // รีเฟรชหน้าเพื่อเคลียร์ฟอร์ม
+                } else {
+                    alert("❌ เกิดข้อผิดพลาด: " + result.message);
+                }
+            } catch (error) {
+                alert("❌ การเชื่อมต่อล้มเหลว: " + error.message);
+            } finally {
+                document.getElementById('loader').classList.add('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
